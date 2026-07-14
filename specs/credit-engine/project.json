@@ -1,0 +1,10 @@
+{
+  "name": "credit-engine",
+  "version": "v1",
+  "feature": "motor-de-credito",
+  "model": "claude",
+  "cursorVersion": "2.1",
+  "branch": "credit-engine-v1-motor-de-credito-claude-2.1",
+  "createdAt": "2025-12-02"
+}
+

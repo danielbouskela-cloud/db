@@ -1,0 +1,95 @@
+---
+description: Enforces Supabase database migration standards, trigger security, and seed practices.
+globs: supabase/**/*.sql
+---
+
+# Database (Supabase)
+
+## Migrations
+
+-   **Location**: All migrations must be in `supabase/migrations/`.
+-   **Requirement**: Always write migrations for database changes.
+-   **Naming Format**: `YYYYMMDDHHMMSS_description.sql` (e.g., `20241121120000_create_users_table.sql`).
+-   **Ordering**: Use timestamps to ensure proper execution order.
+
+## Migration Principles
+
+1.  **Idempotent**: Use `IF NOT EXISTS` / `IF EXISTS` to make migrations safe to re-run.
+2.  **Reversible**: Include comments or logic to handle rollbacks if needed.
+3.  **Atomic**: One logical change per migration file.
+4.  **Safe**: Avoid breaking changes (e.g., dropping columns with data) without a migration strategy.
+
+---
+
+## ⚠️ CRITICAL: Trigger Functions REQUIRE SECURITY DEFINER
+
+Trigger functions writing to RLS tables **MUST** include:
+```sql
+SECURITY DEFINER SET search_path = 'public'
+```
+
+**Reference:** See `templates/auth/migrations/00000000000000_create_user_profiles.sql` for complete example.
+
+---
+
+## ⚠️ CRITICAL: RLS Policy Infinite Recursion
+
+**Error:** `infinite recursion detected in policy for relation "user_profiles"`
+
+**Cause:** RLS policy queries same table it protects.
+
+**Fix:** Use `SECURITY DEFINER` helper function. See `templates/auth/migrations/00000000000001_admin_helper.sql`
+
+**⛔ NEVER** write RLS policies that query the same table they protect.
+
+---
+
+## ⚠️ CRITICAL: Single Seed File Only
+
+| ✅ CORRECT | ❌ FORBIDDEN |
+|------------|--------------|
+| Update `supabase/seed.sql` | Create `supabase/seeds/clients.sql` |
+| Single seed file for ALL entities | Create `supabase/seeds/orders.sql` |
+| Append new INSERTs to existing seed | Create per-migration seed files |
+
+**There is ONE seed file: `supabase/seed.sql`.** All seed data for all entities of the application goes into this single file.
+
+**⛔ NEVER create separate seed files** - they will be ignored by `npm run db:reset` and Supabase preview branches.
+
+**Why single file matters:**
+- `npm run db:reset` executes only `supabase/seed.sql`
+- Supabase preview branches only recognize this file
+- Separate files are ignored and cause empty test data
+
+---
+
+## Auth Seeding Requirements
+
+**See `701-seed.mdc`** for complete auth.users seeding requirements and `templates/auth/seed.sql` for implementation.
+
+---
+
+## After Creating Migrations
+
+The agent **MUST IMMEDIATELY** run these commands after creating ANY migration:
+
+```bash
+# 1. Kill dev server if running
+lsof -ti:3000 | xargs kill -9 2>/dev/null || true
+
+# 2. Ensure Supabase is running
+npx supabase status || npx supabase start
+
+# 3. Apply migration and regenerate types
+npm run db:reset
+npm run types
+
+# 4. Restart dev server
+npm run dev &
+sleep 5
+```
+
+**⛔ FORBIDDEN:**
+- Do NOT say "run migrations when ready"
+- Do NOT ask the user to run ANY database commands
+- Do NOT skip running migrations after creating them

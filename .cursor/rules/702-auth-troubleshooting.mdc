@@ -1,0 +1,222 @@
+---
+description: Auth troubleshooting guide - MANDATORY checklist before trying other solutions.
+---
+
+# 🔐 Auth Troubleshooting (MANDATORY)
+
+## ⚠️ CRITICAL: Try These 3 Solutions FIRST
+
+**When encountering ANY auth-related error, the agent MUST try ALL THREE solutions below BEFORE attempting any other debugging strategy.**
+
+| Order | Issue | Error Pattern |
+|-------|-------|---------------|
+| 1️⃣ | RLS Infinite Recursion | `infinite recursion detected in policy` |
+| 2️⃣ | Missing Seed Columns | Login fails with correct credentials, no error message |
+| 3️⃣ | Missing SECURITY DEFINER | `permission denied`, `new row violates RLS`, 502 errors |
+
+---
+
+## 1️⃣ RLS Infinite Recursion
+
+**Error:** `infinite recursion detected in policy for relation "user_profiles"`
+
+**Cause:** RLS policy on `user_profiles` queries `user_profiles` to check permissions.
+
+**Diagnosis:** Look for policies like this:
+
+```sql
+-- ❌ WRONG: Self-referential policy causes infinite recursion
+CREATE POLICY "policy_name" ON public.user_profiles
+  FOR SELECT USING (
+    EXISTS (SELECT 1 FROM public.user_profiles WHERE id = auth.uid() AND role = 'admin')
+    -- ⛔ Checking user_profiles INSIDE a user_profiles policy = RECURSION
+  );
+```
+
+**Fix:** Create a `SECURITY DEFINER` helper function:
+
+```sql
+-- ✅ Step 1: Create bypass function
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = 'public'
+STABLE
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.user_profiles
+    WHERE id = auth.uid() AND role = 'admin'
+  );
+$$;
+
+-- ✅ Step 2: Use function in policy (no recursion)
+CREATE POLICY "Admins can view all" ON public.user_profiles
+  FOR SELECT USING (public.is_admin());
+```
+
+**After fix:** Run `npm run db:reset && npm run types`
+
+---
+
+## 2️⃣ Missing Seed Columns
+
+**Error:** Login fails silently OR `Invalid login credentials` even with correct email/password.
+
+**Cause:** Missing required columns in `auth.users` seed OR missing `auth.identities` row.
+
+**Diagnosis:** Check `supabase/seed.sql` for:
+
+```sql
+-- ❌ WRONG: Missing required columns
+INSERT INTO auth.users (id, email, encrypted_password)  -- Missing many columns!
+VALUES (admin_id, 'admin@example.com', 'hashed_password');
+```
+
+**Fix:** Use the COMPLETE column list:
+
+```sql
+-- ✅ CORRECT: All required columns
+INSERT INTO auth.users (
+  id, instance_id, email, encrypted_password, email_confirmed_at,
+  created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
+  aud, role, confirmation_token, recovery_token, email_change_token_new, email_change
+) VALUES (
+  admin_id,
+  '00000000-0000-0000-0000-000000000000',
+  'admin@example.com',
+  crypt('123456', gen_salt('bf')),
+  NOW(), NOW(), NOW(),
+  '{"provider":"email","providers":["email"]}',
+  '{"display_name":"Admin User"}',
+  'authenticated',
+  'authenticated',
+  '', '', '', ''  -- ⚠️ REQUIRED empty strings for token columns
+);
+
+-- ⚠️ ALSO REQUIRED: Insert into auth.identities
+INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
+VALUES (
+  gen_random_uuid(),
+  admin_id,
+  jsonb_build_object('sub', admin_id::text, 'email', 'admin@example.com', 'email_verified', true, 'phone_verified', false),
+  'email',
+  admin_id::text,
+  NOW(), NOW(), NOW()
+);
+```
+
+**Required columns checklist:**
+
+| Column | Required | Value |
+|--------|----------|-------|
+| `instance_id` | ✅ | `'00000000-0000-0000-0000-000000000000'` |
+| `email_confirmed_at` | ✅ | `NOW()` |
+| `raw_app_meta_data` | ✅ | `'{"provider":"email","providers":["email"]}'` |
+| `aud` | ✅ | `'authenticated'` |
+| `role` | ✅ | `'authenticated'` |
+| `confirmation_token` | ✅ | `''` (empty string) |
+| `recovery_token` | ✅ | `''` (empty string) |
+| `email_change_token_new` | ✅ | `''` (empty string) |
+| `email_change` | ✅ | `''` (empty string) |
+| `auth.identities` row | ✅ | Required for email login to work |
+
+**After fix:** Run `npm run db:reset`
+
+---
+
+## 3️⃣ Missing SECURITY DEFINER
+
+**Error:** `permission denied for table user_profiles`, `new row violates row-level security`, or Supabase 502 errors.
+
+**Cause:** Trigger function that writes to RLS-protected tables is missing `SECURITY DEFINER`.
+
+**Diagnosis:** Look for trigger functions like this:
+
+```sql
+-- ❌ WRONG: Missing SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$  -- ⛔ MISSING SECURITY DEFINER - WILL FAIL!
+BEGIN
+  INSERT INTO public.user_profiles (id, display_name)
+  VALUES (NEW.id, NEW.email);
+  RETURN NEW;
+END;
+$$;
+```
+
+**Fix:** Add `SECURITY DEFINER SET search_path = 'public'`:
+
+```sql
+-- ✅ CORRECT: SECURITY DEFINER is MANDATORY
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER SET search_path = 'public'
+AS $$
+BEGIN
+  INSERT INTO public.user_profiles (id, display_name)
+  VALUES (NEW.id, COALESCE(NEW.raw_user_meta_data->>'display_name', NEW.email));
+  RETURN NEW;
+END;
+$$;
+```
+
+**After fix:** Run `npm run db:reset && npm run types`
+
+---
+
+## 🔄 Troubleshooting Workflow
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  AUTH ERROR DETECTED                                            │
+│  ┌────────────────────────────────────────────────────────────┐ │
+│  │ 1. Check for "infinite recursion" in error                 │ │
+│  │    → YES: Apply Fix #1 (RLS recursion)                     │ │
+│  │    → NO: Continue to step 2                                │ │
+│  ├────────────────────────────────────────────────────────────┤ │
+│  │ 2. Login fails with correct credentials?                   │ │
+│  │    → YES: Apply Fix #2 (Missing seed columns)              │ │
+│  │    → NO: Continue to step 3                                │ │
+│  ├────────────────────────────────────────────────────────────┤ │
+│  │ 3. "permission denied" or 502 on user creation?            │ │
+│  │    → YES: Apply Fix #3 (Missing SECURITY DEFINER)          │ │
+│  │    → NO: NOW try other debugging strategies                │ │
+│  └────────────────────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🚨 Agent Behavior Requirements
+
+**The agent MUST:**
+
+1. **Try ALL THREE fixes** in order before attempting any other solution
+2. **Run `npm run db:reset`** after each fix attempt
+3. **Check the migration file** at `supabase/migrations/*_create_user_profiles.sql`
+4. **Check the seed file** at `supabase/seed.sql`
+5. **Document which fix resolved the issue** in the commit message
+
+**The agent MUST NOT:**
+
+- Skip to custom debugging without trying these fixes first
+- Assume the error is something else without checking these patterns
+- Create workarounds that avoid proper auth setup
+- Ask the user to debug auth issues manually
+
+---
+
+## 📁 Files to Check
+
+When debugging auth issues, always inspect these files:
+
+| File | What to Check |
+|------|---------------|
+| `supabase/migrations/*_create_user_profiles.sql` | SECURITY DEFINER on trigger, RLS policies |
+| `supabase/seed.sql` | All required auth.users columns, auth.identities row |
+| `src/lib/supabase/middleware.ts` | Cookie handling, session refresh |
+| `src/lib/actions/auth.ts` | signIn/signOut implementation |

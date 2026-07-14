@@ -1,0 +1,111 @@
+---
+description: Backend coding standards for Next.js Server Actions and Supabase.
+globs: src/app/**/actions.ts, src/lib/**, supabase/**, src/app/api/**/*.ts
+---
+
+# Backend Guidelines
+
+## Architectural Pattern
+- **Server Actions**: All data mutations from client
+- **Route Handlers**: Only for webhooks, public APIs, third-party services
+- **Service Layer**: Complex logic in `src/lib/services/`
+- **BaaS**: Supabase for database, auth, storage
+
+## Folder Structure
+- `src/app/**/actions.ts`: Server Actions
+- `src/app/api/**/route.ts`: Route Handlers
+- `src/lib/supabase/`: Supabase client/types
+- `src/lib/services/`: Business logic
+- `src/lib/utils/`: Utilities
+- `supabase/migrations/`: DB schema
+
+## Design Patterns
+- **Singleton**: Supabase client
+- **Adapter**: Third-party API wrappers
+- **Result Pattern**: `{ success, data?, error?, code? }`
+
+## HTTP Status Codes
+
+| Code | Meaning |
+|------|---------|
+| 200/201 | Success |
+| 400 | Bad input |
+| 401 | Not authenticated |
+| 403 | Not authorized |
+| 404 | Not found |
+| 409 | Conflict/duplicate |
+| 422 | Business rule violation |
+| 500 | Server error |
+
+## Server Actions - Extended Result Pattern
+
+**CRITICAL: SEMPRE retornar código de erro, não apenas `{ success: false }`**
+
+```typescript
+type ActionResult<T> = 
+  | { success: true; data: T }
+  | { success: false; error: string; code: number };
+
+// ✅ CORRETO
+if (!user) return { success: false, error: 'Not authenticated', code: 401 };
+if (!canEdit(user)) return { success: false, error: 'Not authorized', code: 403 };
+if (!data.name) return { success: false, error: 'Name required', code: 400 };
+if (existing) return { success: false, error: 'Already exists', code: 409 };
+
+// ❌ ERRADO
+return { success: false, error: 'Something went wrong' }; // Missing code!
+```
+
+## Route Handlers
+
+```typescript
+// ✅ CORRETO - códigos HTTP apropriados
+return Response.json({ error: 'Not found' }, { status: 404 });
+return Response.json({ data }, { status: 201 });
+
+// ❌ ERRADO - nunca 200 para erros
+return Response.json({ error: 'Failed' }); // Missing status!
+```
+
+## Input Validation
+
+**CRITICAL: Backend DEVE re-validar TUDO. Client-side é só UX.**
+
+| Check | Code |
+|-------|------|
+| Required fields | 400 |
+| Data types/format | 400 |
+| Business rules | 422 |
+| Authorization | 403 |
+
+### Brazilian Documents (CPF/CNPJ)
+
+**Sempre validar dígitos verificadores - nunca só o tamanho.**
+
+```typescript
+import { isValidCPF, isValidCNPJ } from '@/lib/validators';
+
+const cpf = data.cpf?.replace(/\D/g, '');
+if (cpf && !isValidCPF(cpf)) {
+  return { success: false, error: 'CPF inválido', code: 400 };
+}
+```
+
+Ver `src/lib/validators.ts` para implementação completa de validação CPF/CNPJ.
+
+## Naming & Types
+- `camelCase`: variáveis, funções
+- `PascalCase`: classes, interfaces
+- `UPPER_SNAKE_CASE`: constantes
+- Sempre tipar retorno de Server Actions
+
+## Error Handling
+- Wrap external calls em try-catch
+- Use `logger` (não `console.error`)
+- Sanitize erros antes de enviar ao client
+- Nunca expor stack traces ou IDs internos
+
+## Database
+- RLS sempre habilitado
+- Use types de `database.types.ts`
+- RPC para operações complexas/transações

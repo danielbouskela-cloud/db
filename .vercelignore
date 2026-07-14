@@ -1,0 +1,5 @@
+# Folders not needed in production deployments
+templates/
+assets/
+specs/
+docs/

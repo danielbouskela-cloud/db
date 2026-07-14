@@ -1,0 +1,31 @@
+# Cursor Rules - Command Execution Permissions
+
+## Command Execution
+- **Auto-approve safe commands**: npm, git, npx, supabase CLI, and other development tools
+- **Auto-run migrations**: Database migrations (`npm run db:*`) should run automatically
+- **Auto-run tests**: Test commands (`npm run test`) should run automatically
+- **Auto-commit**: Git commits following conventional commit format should be auto-approved
+
+## Safe Commands (Auto-approve)
+- `npm run *` - All npm scripts
+- `git add`, `git commit`, `git branch`, `git checkout` - Git operations
+- `npx supabase *` - Supabase CLI commands
+- `npm install`, `npm run dev`, `npm run build` - Standard development commands
+- `npm run db:reset`, `npm run db:full-reset` - Database operations
+- `npm run test`, `npm run test:e2e` - Test commands
+
+## Commands Requiring Approval
+- `rm -rf *` - Destructive file operations
+- `git push --force` - Force push operations
+- Commands modifying system files outside project directory
+- Commands requiring sudo/root access
+
+## Workflow Commands
+The agent should automatically run commands as part of the build-execute workflow:
+- Branch creation and switching
+- Database migrations and resets
+- Running tests
+- Committing changes
+
+**Note**: This file supplements Cursor's settings. For full control, also adjust settings in Cursor Preferences.
+

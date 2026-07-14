@@ -1,0 +1,50 @@
+---
+description: Enforces trunk-based development, atomic commits, and project branch workflow.
+globs: *.git/*, package.json
+---
+
+# Git Workflow (Multi-App Development)
+This repository follows a **multi-app workflow**: the `main` branch contains reusable infrastructure, and each project branch is a different app built on top of main.
+
+## Branch Naming Convention
+**Format:** `{project-name}-{project-version}-{feature}-{model}-{cursor-version}`
+
+- **project-name**: Name of the app being built (e.g., `oms`, `crm`, `ecommerce`)
+- **project-version**: Version number (e.g., `v1`, `v2`)
+- **feature**: Feature/milestone being built (e.g., `auth`, `orders`, `dashboard`)
+- **model**: AI model used (e.g., `claude`, `gpt4`)
+- **cursor-version**: Cursor IDE version (e.g., `0.47`)
+
+**Examples:** `oms-v1-auth-claude-0.47`, `crm-v2-dashboard-gpt4-0.48`, `ecommerce-v1-checkout-claude-0.47`
+
+## Starting a New Project
+For each new app:
+1.  **Create Project Branch**: Run `npm run start-feature` (or agent runs it automatically).
+    -   Script updates `main` to latest from remote.
+    -   Creates a new branch following the naming convention.
+    -   Pushes branch to remote immediately.
+2.  **Each Branch = One App**: All work for a project happens on a single branch (even if built in milestones).
+
+## Working on the Feature
+1.  **Commit Frequently**: Make atomic commits as you progress (even if WIP), as long as it's a stable version of the codebase.
+2.  **Conventional Commits**: Follow the format:
+    -   `feat: add user authentication`
+    -   `fix: resolve hydration error in header`
+    -   `chore: update dependencies`
+    -   `docs: add setup instructions`
+    -   `refactor: simplify error handling`
+    -   `test: add E2E test for login flow`
+3.  **Atomic Commits**: Each commit should be a logical, working unit.
+    -   If you break the build, fix it in the same commit or immediately after.
+    -   Commits can be WIP but should represent a checkpoint.
+
+## Branch Protection Rules
+-   **Husky Hook**: Prevents direct pushes to `main` branch.
+-   **Always Use Project Branches**: Even for small changes. Main contains only infrastructure improvements.
+-   **Proposal Required**: All changes must go through Pull Request review.
+
+## Clean-Up Workflow
+After completing an app:
+-   App-specific files (migrations, tests, routes, actions) are discarded
+-   Infrastructure improvements can be cherry-picked back to main
+-   Use `/clean-up` command to manage this process

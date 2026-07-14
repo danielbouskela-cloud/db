@@ -1,0 +1,33 @@
+---
+description: Enforces trunk-based development, atomic commits, and feature branch workflow.
+globs: *.git/*, package.json
+---
+
+# Git Workflow (Trunk-Based Development)
+This repository follows **trunk-based development**: all work happens on feature branches off an updated `main` branch.
+
+## Starting a New Task
+For each new feature or fix:
+1.  **Create Feature Branch**: Run `npm run start-feature` (or agent runs it automatically).
+    -   Script updates `main` to latest from remote.
+    -   Creates a new branch: `feature/your-feature-name`.
+    -   Pushes branch to remote immediately.
+2.  **Branch Naming**: Use kebab-case descriptive names (e.g., `feature/fix-login-bug`, `feature/add-user-profile`).
+
+## Working on the Feature
+1.  **Commit Frequently**: Make atomic commits as you progress (even if WIP), as long as it's a stable version of the codebase.
+2.  **Conventional Commits**: Follow the format:
+    -   `feat: add user authentication`
+    -   `fix: resolve hydration error in header`
+    -   `chore: update dependencies`
+    -   `docs: add setup instructions`
+    -   `refactor: simplify error handling`
+    -   `test: add E2E test for login flow`
+3.  **Atomic Commits**: Each commit should be a logical, working unit.
+    -   If you break the build, fix it in the same commit or immediately after.
+    -   Commits can be WIP but should represent a checkpoint.
+
+## Branch Protection Rules
+-   **Husky Hook**: Prevents direct pushes to `main` branch.
+-   **Always Use Feature Branches**: Even for small changes.
+-   **Proposal Required**: All changes must go through Pull Request review.

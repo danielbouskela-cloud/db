@@ -1,0 +1,54 @@
+---
+description: Enforces usage of the Shadcn/UI-based design system and design tokens.
+globs: *.tsx, *.css
+---
+
+# UI Design System (Cayena)
+
+## Core Principle: Check Before Build
+**ALWAYS** check if a component exists in the design system before creating custom UI.
+-   **Directory**: `@/components/ui`
+-   **Reference**: Visit `/design-system` in dev mode to see all components and variants.
+-   **STRICT RULE**: If a component exists (e.g., Button, Badge), you MUST use it. DO NOT create `<button>` or `<div>` with Tailwind classes that mimic the component.
+
+## Tech Stack
+-   **Components**: Shadcn/UI
+-   **Styling**: Tailwind CSS
+-   **Icons**: Lucide React (standard icon set).
+    -   **Usage**: Import individual icons (e.g., `import { Check } from 'lucide-react'`).
+    -   **Optimization**: Already optimized for tree-shaking.
+
+## Styling Rules
+-   **Tailwind**: Use utility classes. Avoid custom CSS files.
+-   **Colors**: Use design system semantic variants (from `globals.css`), not arbitrary hex codes or standard Tailwind colors.
+    -   Example: Use `bg-background` or `text-primary`, not `bg-white` or `text-red-500` (unless explicitly mapped).
+-   **Responsiveness**: Mobile-first.
+
+## Component Selection Guide
+
+### 1. Buttons
+-   Use `Button` component.
+-   **Primary actions**: `variant="default"` or `variant="positive"`/`variant="negative"`.
+-   **Secondary actions**: `variant="outline"`.
+-   **Tertiary actions**: `variant="ghost"`.
+-   **Icon-only**: Use `IconButton` with `shape="round"` or `shape="square"`.
+
+### 2. Feedback
+-   **Status indicators**: `Badge` with appropriate variant.
+    -   Strong/Weak pattern: `strong={true}` for solid, `strong={false}` for subtle.
+-   **Notifications**: `Banner` with `variant="info"`/`"success"`/`"warning"`/`"critical"`.
+-   **Empty states**: `FeedbackState` or `Illustrations`.
+-   **Loading states**: `FeedbackState` with loading variant.
+
+### 3. Navigation
+-   **Breadcrumbs**: Use `Breadcrumb` components.
+-   **Dropdowns**: Use `DropdownMenu` components.
+
+### 4. Forms
+-   **Checkboxes**: Use `Checkbox` with `Label`.
+-   **Layout**: Follow the label + hint pattern from design system.
+
+### 5. Branding
+-   **Logo**: Use `Logo` component (never use raw SVG files).
+-   **Modes**: Supports dark mode via `inverse` prop.
+-   **Visual Interest**: Use `Illustrations` component for empty states and onboarding.

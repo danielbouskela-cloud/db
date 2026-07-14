@@ -1,0 +1,59 @@
+---
+description: Prevents creation of middleware.ts files - use proxy.ts instead (Next.js 15+)
+globs: src/app/middleware.ts, src/app/proxy.ts
+---
+
+# ⛔ DO NOT CREATE MIDDLEWARE FILES
+
+## This Project Uses `proxy.ts`, NOT `middleware.ts`
+
+This codebase uses **Next.js 15** with a custom `proxy.ts` pattern instead of the traditional `middleware.ts` approach.
+
+**NEVER create any of these files:**
+- `src/middleware.ts`
+- `src/app/middleware.ts`
+
+## What to Do Instead
+
+All request interception logic goes in `src/proxy.ts`:
+
+```typescript
+// src/proxy.ts - THE ONLY middleware-like file in this project
+import { updateSession } from '@/lib/supabase/middleware';
+import { protectRoutes } from '@/lib/supabase/middleware-auth';
+import { NextResponse, type NextRequest } from 'next/server';
+
+export async function proxy(request: NextRequest) {
+  // Add your logic here
+  const response = await updateSession(request);
+  return await protectRoutes(request, response);
+}
+
+export const config = {
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+  ],
+};
+```
+
+## Why This Matters
+
+1. **Consistency**: One centralized place for request interception
+2. **Existing Setup**: `proxy.ts` already handles session refresh and route protection
+3. **Architecture**: The Supabase auth flow depends on this pattern
+
+## Common Scenarios
+
+| If you need to... | Do this in `proxy.ts` |
+|-------------------|----------------------|
+| Protect routes | Use `protectRoutes()` from `@/lib/supabase/middleware-auth` |
+| Block dev routes in prod | Add to `DEV_ONLY_ROUTES` array |
+| Redirect users | Add logic before `updateSession()` call |
+| Add headers | Modify the response after `protectRoutes()` |
+
+## Reference
+
+See the existing implementation:
+- `src/proxy.ts` - Main request handler
+- `src/lib/supabase/middleware.ts` - Session management
+- `src/lib/supabase/middleware-auth.ts` - Route protection

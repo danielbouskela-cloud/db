@@ -1,0 +1,22 @@
+{
+  "name": "Cayena - Vibe Coding Template",
+  "short_name": "Cayena",
+  "description": "A modern Next.js template for rapid application development with built-in design system, accessibility, and quality guardrails.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#8B5CF6",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/apple-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+---
+description: Guardrails for repository maintainers vs end users. Controls access to dangerous dev-only operations.
+globs: 
+alwaysApply: true
+---
+
+# Dev Mode Guardrails
+
+This repository distinguishes between two types of users:
+
+1. **Repository Users** - People using this template to build their own apps
+2. **Repository Maintainers** - Developers working on the template itself
+
+## How to Detect Dev Mode
+
+A `.devmode` file in the project root indicates the user is a **repository maintainer**.
+
+- **File present**: User is maintaining/developing the template → Allow dev operations
+- **File absent**: User is building their app → Block dangerous operations
+
+## Restricted Operations (Dev Mode Only)
+
+The following operations are **DANGEROUS** and must **ONLY** be executed when `.devmode` exists:
+
+| Operation | Risk Level | Description |
+|-----------|------------|-------------|
+| `./scripts/teardown.sh` | 🔴 Critical | Wipes environment, uninstalls tools |
+| `npm run teardown` | 🔴 Critical | Same as above |
+| Uninstalling brew packages | 🔴 Critical | Removes system tools |
+
+## Agent Behavior
+
+### When `.devmode` EXISTS:
+- Allow all dev operations
+- The user knows what they're doing
+- Scripts can run destructive operations
+
+### When `.devmode` is ABSENT:
+- **NEVER** suggest or run `teardown.sh`
+- **NEVER** suggest uninstalling brew packages
+- If user asks for teardown/reset, explain: "This operation is for template maintainers only. If you need to reset your environment, let's troubleshoot the specific issue instead."
+
+## Creating Dev Mode
+
+Repository maintainers should create the file manually:
+
+```bash
+touch .devmode
+```
+
+This file is git-ignored and won't be committed. Each maintainer creates it locally.
+
+## Script Enforcement
+
+All dangerous scripts MUST check for `.devmode` at the start:
+
+```bash
+# Required check at top of dangerous scripts
+if [ ! -f ".devmode" ]; then
+  echo "❌ This script is for repository maintainers only."
+  echo "   If you're developing the template, create a .devmode file:"
+  echo "   touch .devmode"
+  exit 1
+fi
+```

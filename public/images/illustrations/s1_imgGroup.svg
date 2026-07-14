@@ -1,0 +1,26 @@
+<svg preserveAspectRatio="none" width="100%" height="100%" overflow="visible" style="display: block;" viewBox="0 0 7 7" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group">
+<path id="Vector" d="M4.01382 0L3.49049 6.91376H0V0H4.01382Z" fill="var(--fill-0, #121F39)" style="fill:#121F39;fill:color(display-p3 0.0706 0.1216 0.2235);fill-opacity:1;"/>
+<path id="Vector_2" d="M4.16746 0L3.64413 6.91376H3.49049L4.01382 0H4.16746Z" fill="var(--fill-0, #121F39)" style="fill:#121F39;fill:color(display-p3 0.0706 0.1216 0.2235);fill-opacity:1;"/>
+<path id="Vector_3" d="M4.3163 0L3.79297 6.91376H3.64413L4.16746 0H4.3163Z" fill="var(--fill-0, #121E38)" style="fill:#121E38;fill:color(display-p3 0.0706 0.1176 0.2196);fill-opacity:1;"/>
+<path id="Vector_4" d="M4.46994 0L3.94661 6.91376H3.79297L4.3163 0H4.46994Z" fill="var(--fill-0, #121E37)" style="fill:#121E37;fill:color(display-p3 0.0706 0.1176 0.2157);fill-opacity:1;"/>
+<path id="Vector_5" d="M4.62358 0L4.10024 6.91376H3.94661L4.46994 0H4.62358Z" fill="var(--fill-0, #121D36)" style="fill:#121D36;fill:color(display-p3 0.0706 0.1137 0.2118);fill-opacity:1;"/>
+<path id="Vector_6" d="M4.77242 0L4.24908 6.91376H4.10025L4.62358 0H4.77242Z" fill="var(--fill-0, #111D35)" style="fill:#111D35;fill:color(display-p3 0.0667 0.1137 0.2078);fill-opacity:1;"/>
+<path id="Vector_7" d="M4.92605 0L4.40272 6.91376H4.24908L4.77241 0H4.92605Z" fill="var(--fill-0, #111C34)" style="fill:#111C34;fill:color(display-p3 0.0667 0.1098 0.2039);fill-opacity:1;"/>
+<path id="Vector_8" d="M5.07969 0L4.55636 6.91376H4.40272L4.92605 0H5.07969Z" fill="var(--fill-0, #111C33)" style="fill:#111C33;fill:color(display-p3 0.0667 0.1098 0.2000);fill-opacity:1;"/>
+<path id="Vector_9" d="M5.22853 0L4.7052 6.91376H4.55636L5.07969 0H5.22853Z" fill="var(--fill-0, #111B32)" style="fill:#111B32;fill:color(display-p3 0.0667 0.1059 0.1961);fill-opacity:1;"/>
+<path id="Vector_10" d="M5.38217 0L4.85884 6.91376H4.7052L5.22853 0H5.38217Z" fill="var(--fill-0, #111B31)" style="fill:#111B31;fill:color(display-p3 0.0667 0.1059 0.1922);fill-opacity:1;"/>
+<path id="Vector_11" d="M5.53581 0L5.01248 6.91376H4.85884L5.38217 0H5.53581Z" fill="var(--fill-0, #111A30)" style="fill:#111A30;fill:color(display-p3 0.0667 0.1020 0.1882);fill-opacity:1;"/>
+<path id="Vector_12" d="M5.68465 0L5.16131 6.91376H5.01247L5.53581 0H5.68465Z" fill="var(--fill-0, #101A2F)" style="fill:#101A2F;fill:color(display-p3 0.0627 0.1020 0.1843);fill-opacity:1;"/>
+<path id="Vector_13" d="M5.83829 0L5.31496 6.91376H5.16132L5.68465 0H5.83829Z" fill="var(--fill-0, #10192D)" style="fill:#10192D;fill:color(display-p3 0.0627 0.0980 0.1765);fill-opacity:1;"/>
+<path id="Vector_14" d="M5.99192 0L5.46859 6.91376H5.31495L5.83829 0H5.99192Z" fill="var(--fill-0, #10192C)" style="fill:#10192C;fill:color(display-p3 0.0627 0.0980 0.1725);fill-opacity:1;"/>
+<path id="Vector_15" d="M6.14077 0L5.61743 6.91376H5.46859L5.99193 0H6.14077Z" fill="var(--fill-0, #10182B)" style="fill:#10182B;fill:color(display-p3 0.0627 0.0941 0.1686);fill-opacity:1;"/>
+<path id="Vector_16" d="M6.2944 0L5.77107 6.91376H5.61743L6.14076 0H6.2944Z" fill="var(--fill-0, #10182A)" style="fill:#10182A;fill:color(display-p3 0.0627 0.0941 0.1647);fill-opacity:1;"/>
+<path id="Vector_17" d="M6.44804 0L5.92471 6.91376H5.77107L6.2944 0H6.44804Z" fill="var(--fill-0, #101729)" style="fill:#101729;fill:color(display-p3 0.0627 0.0902 0.1608);fill-opacity:1;"/>
+<path id="Vector_18" d="M6.59688 0L6.07355 6.91376H5.92471L6.44804 0H6.59688Z" fill="var(--fill-0, #0F1728)" style="fill:#0F1728;fill:color(display-p3 0.0588 0.0902 0.1569);fill-opacity:1;"/>
+<path id="Vector_19" d="M6.75052 0L6.22719 6.91376H6.07355L6.59688 0H6.75052Z" fill="var(--fill-0, #0F1627)" style="fill:#0F1627;fill:color(display-p3 0.0588 0.0863 0.1529);fill-opacity:1;"/>
+<path id="Vector_20" d="M6.90416 0L6.38083 6.91376H6.22719L6.75052 0H6.90416Z" fill="var(--fill-0, #0F1626)" style="fill:#0F1626;fill:color(display-p3 0.0588 0.0863 0.1490);fill-opacity:1;"/>
+<path id="Vector_21" d="M6.91376 1.87728L6.52966 6.91376H6.38083L6.90416 0H6.91376V1.87728Z" fill="var(--fill-0, #0F1525)" style="fill:#0F1525;fill:color(display-p3 0.0588 0.0824 0.1451);fill-opacity:1;"/>
+<path id="Vector_22" d="M6.52966 6.91376L6.91376 1.87728V6.91376H6.52966Z" fill="var(--fill-0, #0F1525)" style="fill:#0F1525;fill:color(display-p3 0.0588 0.0824 0.1451);fill-opacity:1;"/>
+</g>
+</svg>

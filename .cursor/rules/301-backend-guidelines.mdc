@@ -1,0 +1,45 @@
+---
+description: Backend coding standards, folder structure, and design patterns for Next.js Server Actions and Supabase.
+globs: src/app/**/actions.ts, src/lib/**, supabase/**, src/app/api/**/*.ts
+---
+
+# Backend Coding Guidelines (Next.js & Supabase)
+
+## Architectural Pattern
+-   **Server Actions**: Use Next.js Server Actions for all data mutations and backend logic invoked from the client.
+-   **Route Handlers**: Use `src/app/api/.../route.ts` ONLY for:
+    -   Webhooks (e.g., Stripe, Supabase Auth hooks).
+    -   Public APIs intended for external consumers.
+    -   REST endpoints required by third-party services.
+-   **Service Layer**: Extract complex business logic into dedicated service files in `src/lib/services/` (e.g., `src/lib/services/auth-service.ts`) to keep Server Actions thin.
+-   **BaaS**: Leverage Supabase for database, authentication, and storage.
+
+## Folder Structure
+-   `src/app/**/actions.ts`: Server Actions specific to a route/feature.
+-   `src/app/api/**/route.ts`: Route Handlers (API endpoints).
+-   `src/lib/supabase/`: Supabase client initialization and types.
+-   `src/lib/services/`: Reusable business logic and data access layers.
+-   `src/lib/utils/`: Shared utility functions.
+-   `supabase/migrations/`: Database schema changes.
+
+## Design Patterns
+-   **Singleton**: Use a singleton pattern for the Supabase client initialization to reuse connections.
+-   **Adapter Pattern**: If integrating with third-party APIs (e.g., Stripe, OpenAI), wrap them in adapters/services to decouple the core logic from external dependencies.
+-   **Result Pattern**: Return a standardized result object `{ success: boolean, data?: T, error?: string }` from Server Actions to handle success/failure states consistently in the UI.
+
+## Variable Declarations
+-   **Naming**: `camelCase` for variables and functions. `PascalCase` for classes and interfaces. `UPPER_SNAKE_CASE` for constants.
+-   **Explicit Typing**: Always define return types for functions, especially Server Actions.
+-   **Environment Variables**: Access strictly via `process.env`. Validate presence at startup if critical.
+
+## Error Handling
+-   **Try-Catch**: Wrap all external calls (DB, APIs) in try-catch blocks.
+-   **Structured Logging**: In every `catch` block, use the centralized logger to log structured error data.
+    -   Example: `logger.error({ error, context: 'functionName', params }, 'Error message')`
+    -   NEVER use `console.error` directly.
+-   **User-Facing Errors**: Sanitize error messages before sending them to the client. Never leak stack traces or internal IDs.
+
+## Database Interaction
+-   **RLS**: Always enable Row Level Security (RLS) on tables.
+-   **Type Safety**: Use the generated `Database` types from `src/lib/supabase/database.types.ts`.
+-   **RPC**: Use Postgres functions (RPC) for complex operations that require transactionality or heavy computation.

@@ -1,0 +1,23 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+echo "👀 Running Vibe Coding checks..."
+
+# Lint
+echo "🧹 Linting..."
+npm run lint
+if [ $? -ne 0 ]; then
+  echo "❌ Lint failed! Please fix errors before committing."
+  exit 1
+fi
+
+# Type check
+echo "🟦 Checking types..."
+npx tsc --noEmit
+if [ $? -ne 0 ]; then
+  echo "❌ Type check failed! Please fix errors before committing."
+  exit 1
+fi
+
+echo "✅ Vibe Coding checks passed! Committing..."
+

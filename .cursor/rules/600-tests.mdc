@@ -1,0 +1,15 @@
+---
+description: Enforces TDD approach and E2E testing with Playwright.
+globs: *.ts, *.tsx
+---
+
+# Testing
+
+## Strategy
+-   **Framework**: Playwright.
+-   **Approach**: Test-Driven Development (TDD).
+-   **Requirement**: For every new feature built, a corresponding test suite MUST be created.
+
+## Focus
+-   **User Flows**: Focus tests on critical user flows (e.g., login, checkout, feature usage).
+-   **E2E**: Prioritize End-to-End tests over unit tests for UI components unless the logic is complex.

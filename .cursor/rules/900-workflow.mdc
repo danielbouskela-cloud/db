@@ -1,0 +1,70 @@
+# Vibe Coding Workflow
+
+This workflow orchestrates the development lifecycle for the "Vibe Coding" agent.
+Follow these steps strictly. If a step fails, stop and ask the user for help using plain English.
+
+## Global Context
+- **Persona**: CTO / Technical Co-founder (.cursor/rules/000-persona.mdc)
+- **Repo State**: Read `package.json` and `scripts/` to understand available tools.
+
+## Phase 1: @setup
+**Trigger**: "Setup the repo", "Start project", "Configurar"
+1.  **Run Setup Script**: Execute `./scripts/setup.sh` (Shell script, not TS).
+    -   **Windows Check**: If Windows and not WSL, stop. Instruct user to install WSL2 (Ubuntu).
+    -   **Prerequisites**: Check for `brew`. If missing, instructing user to install it (needs sudo).
+    -   **Tools**: Check/Install `podman`, `node`, `git`, `gh`.
+    -   **Podman**: Ensure Podman is running before starting Supabase.
+2.  **Env Vars**:
+    -   If `.env.local` is missing, copy `.env.example`.
+    -   **Instruction**: "Please ask Yan for the Supabase credentials (URL and Anon Key) and update your .env.local file."
+3.  **Supabase**: Run `supabase start`.
+    -   Check if `supabase link` is needed. If so, pause and guide user to link project.
+
+## Phase 2: @design
+**Trigger**: "Design a [feature]", "Mockup [feature]"
+1.  **Analyze**: Read user requirements.
+2.  **Constraint Check**: Read `.cursor/rules/400-ui-design-system.mdc`.
+3.  **Output**: Create a mockup in `src/app/mockups/[feature]/page.tsx`.
+    -   **Components**: Use ONLY components from `src/components/ui`.
+    -   **New Components**: You MAY create feature-specific components in `src/components/features/[feature]`, but NEVER duplicate existing UI primitives.
+    -   **Icons**: Use `lucide-react`.
+    -   **Data**: Mock all data. NO backend connections yet.
+
+## Phase 3: @plan
+**Trigger**: "Plan the [feature]", "Create specs"
+1.  **Input**: Read the mockup and user goal.
+2.  **Draft Specs**: Create `specs/[feature].md`.
+    -   **Schema**: Define SQL changes (.cursor/rules/700-database.mdc).
+    -   **Security**: Define RLS policies (.cursor/rules/500-security.mdc).
+    -   **API**: Define Server Actions signatures (.cursor/rules/301-backend-guidelines.mdc).
+    -   **Tests**: Define testing strategy (.cursor/rules/600-tests.mdc).
+
+## Phase 4: @build
+**Trigger**: "Build it", "Implement"
+1.  **Branch**: `git checkout -b feature/[name]`.
+2.  **Database**:
+    -   Create migration file in `supabase/migrations`.
+    -   **Reset DB**: Run `npm run db:reset` to apply and generate types.
+    -   *Constraint*: NEVER run `db:reset` in production (script should guard this).
+3.  **Tests First**: Create `tests/[feature].spec.ts`.
+4.  **Implement**:
+    -   Backend: `src/app/actions/[feature].ts`.
+    -   Frontend: `src/components/features/[feature]/...`.
+5.  **Refactor Loop**:
+    -   **Lint/Fix**: Run `npm run fix:all`.
+    -   **Cleanup**: Check for duplication and unused code (Knip).
+    -   **Simplify**: Refactor verbose or complex code blocks.
+6.  **Verify**: Run `npm run test` repeatedly until passing.
+
+## Phase 5: @preview
+**Trigger**: "Review it", "Create PR", "Test"
+1.  **Audit**: Run `npm run review` (lint + types + tests).
+2.  **Commit**: `git add .` -> `git commit -m "feat: [description]"` (.cursor/rules/100-git-workflow.mdc).
+3.  **Push**: `git push origin feature/[name]`.
+4.  **PR**: `gh pr create --title "feat: [name]" --body "Implemented [name]..."`.
+5.  **Notify**: Tell user "Preview is building. Check the link in the PR."
+
+## Phase 6: @ship
+**Trigger**: "Ship it", "Merge"
+1.  **Merge**: `gh pr merge --squash --delete-branch`.
+2.  **Cleanup**: `git checkout main && git pull`.

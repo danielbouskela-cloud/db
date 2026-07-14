@@ -1,0 +1,18 @@
+---
+description: Enforces Supabase database migration standards and practices.
+globs: supabase/
+---
+
+# Database (Supabase)
+
+## Migrations
+-   **Location**: All migrations must be in `supabase/migrations/`.
+-   **Requirement**: Always write migrations for database changes.
+-   **Naming Format**: `YYYYMMDDHHMMSS_description.sql` (e.g., `20241121120000_create_users_table.sql`).
+-   **Ordering**: Use timestamps to ensure proper execution order.
+
+## Migration Principles
+1.  **Idempotent**: Use `IF NOT EXISTS` / `IF EXISTS` to make migrations safe to re-run.
+2.  **Reversible**: Include comments or logic to handle rollbacks if needed.
+3.  **Atomic**: One logical change per migration file.
+4.  **Safe**: Avoid breaking changes (e.g., dropping columns with data) without a migration strategy.

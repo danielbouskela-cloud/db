@@ -1,0 +1,35 @@
+---
+description: Enforces Supabase database migration standards, trigger security, and seed practices.
+globs: supabase/seed.sql
+---
+
+## ⚠️ CRITICAL: Single Seed File Only
+
+| ✅ CORRECT | ❌ FORBIDDEN |
+|------------|--------------|
+| Update `supabase/seed.sql` | Create `supabase/seeds/clients.sql` |
+| Single seed file for ALL entities | Create `supabase/seeds/orders.sql` |
+| Append new INSERTs to existing seed | Create per-migration seed files |
+
+**There is ONE seed file: `supabase/seed.sql`.** All seed data for all entities of the application goes into this single file.
+
+**⛔ NEVER create separate seed files** - they will be ignored by `npm run db:reset` and Supabase preview branches.
+
+**Why single file matters:**
+- `npm run db:reset` executes only `supabase/seed.sql`
+- Supabase preview branches only recognize this file
+- Separate files are ignored and cause empty test data
+
+---
+
+## ⚠️ auth.users Seeding Requirements
+
+**Required columns:** `id, instance_id, email, encrypted_password, email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data, aud, role, confirmation_token, recovery_token, email_change_token_new, email_change`
+
+**Also required:** Row in `auth.identities` for email login to work.
+
+**Password:** Use `crypt('password', gen_salt('bf'))` - Supabase expects bcrypt.
+
+**Reference:** See `templates/auth/seed.sql` for complete working example.
+
+---

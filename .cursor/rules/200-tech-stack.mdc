@@ -1,0 +1,34 @@
+---
+description: Defines the core technology stack and protection rules for key files.
+globs: *.ts, *.tsx, *.css, supabase/*
+---
+
+# Tech Stack
+
+-   **Framework**: Next.js
+-   **Platform**: Vercel
+-   **Styling**: Tailwind CSS 4
+-   **Database**: Supabase
+
+# Overlap Guardrails
+
+Unless explicitly requested by the user, **DO NOT** install or use external libraries that overlap with the core stack's capabilities:
+
+-   **Styling**: Use Tailwind CSS. Do NOT install generic CSS libraries (Bootstrap, Bulma, etc.) or CSS-in-JS libraries (Styled Components, Emotion) unless strictly required for a specific complex component not achievable with Tailwind.
+-   **Routing**: Use Next.js App Router. Do NOT install `react-router-dom`.
+-   **Data Fetching**: Use Next.js Server Components and Server Actions. Do NOT install `axios`, `react-query` (TanStack Query), or `swr` for standard data fetching unless dealing with complex client-side polling/caching states that Server Actions can't handle.
+-   **State Management**: Use React Server Components (URL state) or React Context for simple global state. Do NOT install Redux, Zustand, or MobX unless the app has complex client-side global state requirements.
+-   **Authentication**: Use Supabase Auth. Do NOT install NextAuth.js (Auth.js) or Clerk unless migrating.
+-   **Database ORM**: Use Supabase JS Client (`@supabase/supabase-js`). Do NOT install Prisma or Drizzle unless a specific need arises that Supabase's client cannot handle.
+-   **Form Handling**: Use `react-hook-form` (standard in shadcn/ui) if needed, or simple Server Actions. Avoid heavy form libraries if native form handling suffices.
+
+# File Protection Rules
+
+The agent must **NEVER** delete or recklessly modify the following files during a cleanup or refactor:
+
+1.  `src/lib/supabase/database.types.ts`
+    -   This file is auto-generated based on the database schema.
+    -   Only update it via `npm run types`.
+2.  `supabase/migrations/`
+    -   Existing migration files are the source of truth for the database schema.
+    -   Never delete past migrations.

@@ -1,0 +1,70 @@
+---
+description: Frontend coding standards for Next.js Client Components.
+globs: src/app/**/*.tsx, src/components/**/*.tsx
+---
+
+# Frontend Guidelines
+
+## Architectural Pattern
+- **Server Components First**: Default RSC. Client Components (`"use client"`) only for interactivity
+- **Composition**: Prefer children over prop drilling
+- **Container/Presentational**: Separate logic from UI when complex
+
+## Folder Structure
+- `src/app/`: Pages, layouts
+- `src/components/ui/`: Atomic UI (Shadcn/UI)
+- `src/components/features/`: Feature-specific
+- `src/hooks/`: Custom hooks
+- `src/lib/utils.ts`: Utilities (`cn`)
+
+## Design Patterns
+- **Custom Hooks**: Extract stateful logic
+- **Compound Components**: Complex widgets
+- **Context**: Only for global state (auth, theme, toast). NOT for data fetching
+- **HOC**: Use sparingly, prefer hooks
+
+## Naming
+- `PascalCase`: Components
+- `camelCase`: props, hooks, functions
+- `handle[Event]`: event handlers
+- Boolean props: `is`, `has`, `should` prefix
+
+## State Management
+- **URL State**: Filters, pagination (bookmarkable)
+- **Local State**: `useState`/`useReducer`
+- **Server State**: Server Components + `revalidatePath`
+
+## Performance
+- `useMemo`/`useCallback`: Only when needed
+- `next/dynamic`: Heavy components
+- `next/image`: Always with width, height, alt
+
+## Forms & Validation
+
+**Client validation é UX only. Backend SEMPRE re-valida.**
+
+### Input Masks (BR)
+| Field | Format |
+|-------|--------|
+| CPF | `###.###.###-##` |
+| CNPJ | `##.###.###/####-##` |
+| Phone | `(##) #####-####` |
+| CEP | `#####-###` |
+| Currency | `R$ #.###,##` |
+
+### Validation (use zod)
+```typescript
+const schema = z.object({
+  name: z.string().min(1, 'Nome é obrigatório'),
+  email: z.string().email('Email inválido'),
+  cpf: z.string().refine(isValidCPF, 'CPF inválido'),
+});
+```
+
+## CSS & Styling
+- Tailwind utility classes only
+- `cn()` para conditional classes
+- NUNCA inline styles
+- NUNCA arbitrary values (`h-[53px]`)
+- NUNCA cores fora do theme
+- Mobile-first (`sm:`, `md:`, `lg:`)

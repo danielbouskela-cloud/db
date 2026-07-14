@@ -1,0 +1,211 @@
+---
+description: Enforces Supabase database migration standards, trigger security, and seed practices.
+globs: supabase/**/*.sql
+---
+
+# Database (Supabase)
+
+## Migrations
+
+-   **Location**: All migrations must be in `supabase/migrations/`.
+-   **Requirement**: Always write migrations for database changes.
+-   **Naming Format**: `YYYYMMDDHHMMSS_description.sql` (e.g., `20241121120000_create_users_table.sql`).
+-   **Ordering**: Use timestamps to ensure proper execution order.
+
+## Migration Principles
+
+1.  **Idempotent**: Use `IF NOT EXISTS` / `IF EXISTS` to make migrations safe to re-run.
+2.  **Reversible**: Include comments or logic to handle rollbacks if needed.
+3.  **Atomic**: One logical change per migration file.
+4.  **Safe**: Avoid breaking changes (e.g., dropping columns with data) without a migration strategy.
+
+---
+
+## ⚠️ CRITICAL: Trigger Functions REQUIRE SECURITY DEFINER
+
+When creating trigger functions that insert into tables with RLS (like `user_profiles`), you **MUST** include `SECURITY DEFINER SET search_path = 'public'`.
+
+**This line is MANDATORY - without it, Supabase will crash.**
+
+```sql
+-- ✅ CORRECT: SECURITY DEFINER is REQUIRED for triggers on RLS tables
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER SET search_path = 'public'
+AS $$
+BEGIN
+  INSERT INTO public.user_profiles (id, display_name)
+  VALUES (NEW.id, COALESCE(NEW.raw_user_meta_data->>'display_name', NEW.email));
+  RETURN NEW;
+END;
+$$;
+```
+
+```sql
+-- ❌ WRONG: Missing SECURITY DEFINER causes Supabase to crash
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$  -- ⛔ MISSING SECURITY DEFINER - WILL CRASH!
+BEGIN
+  INSERT INTO public.user_profiles (id, display_name)
+  VALUES (NEW.id, COALESCE(NEW.raw_user_meta_data->>'display_name', NEW.email));
+  RETURN NEW;
+END;
+$$;
+```
+
+**⛔ NEVER delete or forget `SECURITY DEFINER SET search_path = 'public'`** - this line is mandatory for ANY trigger function that writes to RLS-protected tables.
+
+---
+
+## ⚠️ CRITICAL: RLS Policy Infinite Recursion
+
+**Error:** `infinite recursion detected in policy for relation "user_profiles"`
+
+This happens when a RLS policy on a table queries that same table to check permissions (e.g., checking if user is admin).
+
+```sql
+-- ❌ WRONG: Policy queries user_profiles to check admin status ON user_profiles table
+CREATE POLICY "Admins can view all" ON public.user_profiles
+  FOR SELECT USING (
+    EXISTS (SELECT 1 FROM public.user_profiles WHERE id = auth.uid() AND role = 'admin')
+    -- ⛔ INFINITE RECURSION: checking user_profiles inside user_profiles policy!
+  );
+```
+
+**Solution:** Create a `SECURITY DEFINER` function that bypasses RLS:
+
+```sql
+-- ✅ CORRECT: Use SECURITY DEFINER function to bypass RLS check
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = 'public'
+STABLE
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.user_profiles
+    WHERE id = auth.uid() AND role = 'admin'
+  );
+$$;
+
+-- Now use the function in policies (no recursion)
+CREATE POLICY "Admins can view all" ON public.user_profiles
+  FOR SELECT USING (public.is_admin());
+```
+
+**Why this works:** `SECURITY DEFINER` executes with the privileges of the function owner (postgres), bypassing RLS checks and breaking the recursion loop.
+
+**⛔ NEVER** write RLS policies that query the same table they protect. Always use a `SECURITY DEFINER` helper function.
+
+---
+
+## ⚠️ CRITICAL: Single Seed File Only
+
+| ✅ CORRECT | ❌ FORBIDDEN |
+|------------|--------------|
+| Update `supabase/seed.sql` | Create `supabase/seeds/clients.sql` |
+| Single seed file for ALL entities | Create `supabase/seeds/orders.sql` |
+| Append new INSERTs to existing seed | Create per-migration seed files |
+
+**There is ONE seed file: `supabase/seed.sql`.** All seed data for all entities of the application goes into this single file.
+
+**⛔ NEVER create separate seed files** - they will be ignored by `npm run db:reset` and Supabase preview branches.
+
+**Why single file matters:**
+- `npm run db:reset` executes only `supabase/seed.sql`
+- Supabase preview branches only recognize this file
+- Separate files are ignored and cause empty test data
+
+---
+
+## ⚠️ CRITICAL: Required Columns for auth.users Seeding
+
+When seeding users directly into `auth.users`, you **MUST** include ALL of these columns:
+
+```sql
+-- ✅ CORRECT: All required columns for auth.users
+INSERT INTO auth.users (
+  id, instance_id, email, encrypted_password, email_confirmed_at,
+  created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
+  aud, role, confirmation_token, recovery_token, email_change_token_new, email_change
+) VALUES (
+  admin_id,
+  '00000000-0000-0000-0000-000000000000',
+  'admin@example.com',
+  crypt('123456', gen_salt('bf')),  -- ⚠️ MUST use crypt + gen_salt
+  NOW(), NOW(), NOW(),
+  '{"provider":"email","providers":["email"]}',
+  '{"display_name":"Admin User"}',
+  'authenticated',
+  'authenticated',
+  '', '', '', ''  -- ⚠️ REQUIRED: Empty strings for token columns
+);
+
+-- ⚠️ REQUIRED: Also insert into auth.identities for login to work
+INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
+VALUES (
+  gen_random_uuid(),
+  admin_id,
+  jsonb_build_object('sub', admin_id::text, 'email', 'admin@example.com', 'email_verified', true, 'phone_verified', false),
+  'email',
+  admin_id::text,
+  NOW(), NOW(), NOW()
+);
+```
+
+**⛔ NEVER omit these columns - authentication WILL break:**
+
+| Column | Required? | Value |
+|--------|-----------|-------|
+| `confirmation_token` | ✅ YES | `''` (empty string) |
+| `recovery_token` | ✅ YES | `''` (empty string) |
+| `email_change_token_new` | ✅ YES | `''` (empty string) |
+| `email_change` | ✅ YES | `''` (empty string) |
+| `auth.identities` row | ✅ YES | Required for email login |
+
+---
+
+## ⚠️ CRITICAL: Password Hashing for Supabase Auth
+
+```sql
+-- ✅ CORRECT: Use crypt with bcrypt salt
+encrypted_password := crypt('123456', gen_salt('bf'));
+
+-- ❌ WRONG: Do NOT use other hashing methods
+-- encrypted_password := hash('123456');  -- WRONG
+-- encrypted_password := md5('123456');   -- WRONG
+-- encrypted_password := '123456';        -- WRONG (plaintext!)
+```
+
+**Why this matters:** Supabase Auth expects bcrypt-hashed passwords. Using any other method will cause login failures even with correct credentials.
+
+---
+
+## After Creating Migrations
+
+The agent **MUST IMMEDIATELY** run these commands after creating ANY migration:
+
+```bash
+# 1. Kill dev server if running
+lsof -ti:3000 | xargs kill -9 2>/dev/null || true
+
+# 2. Ensure Supabase is running
+npx supabase status || npx supabase start
+
+# 3. Apply migration and regenerate types
+npm run db:reset
+npm run types
+
+# 4. Restart dev server
+npm run dev &
+sleep 5
+```
+
+**⛔ FORBIDDEN:**
+- Do NOT say "run migrations when ready"
+- Do NOT ask the user to run ANY database commands
+- Do NOT skip running migrations after creating them

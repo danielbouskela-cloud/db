@@ -1,0 +1,86 @@
+---
+description: Enforces Supabase database migration standards, trigger security, and seed practices.
+globs: supabase/seed.sql
+---
+
+## ⚠️ CRITICAL: Single Seed File Only
+
+| ✅ CORRECT | ❌ FORBIDDEN |
+|------------|--------------|
+| Update `supabase/seed.sql` | Create `supabase/seeds/clients.sql` |
+| Single seed file for ALL entities | Create `supabase/seeds/orders.sql` |
+| Append new INSERTs to existing seed | Create per-migration seed files |
+
+**There is ONE seed file: `supabase/seed.sql`.** All seed data for all entities of the application goes into this single file.
+
+**⛔ NEVER create separate seed files** - they will be ignored by `npm run db:reset` and Supabase preview branches.
+
+**Why single file matters:**
+- `npm run db:reset` executes only `supabase/seed.sql`
+- Supabase preview branches only recognize this file
+- Separate files are ignored and cause empty test data
+
+---
+
+## ⚠️ CRITICAL: Required Columns for auth.users Seeding
+
+When seeding users directly into `auth.users`, you **MUST** include ALL of these columns:
+
+```sql
+-- ✅ CORRECT: All required columns for auth.users
+INSERT INTO auth.users (
+  id, instance_id, email, encrypted_password, email_confirmed_at,
+  created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
+  aud, role, confirmation_token, recovery_token, email_change_token_new, email_change
+) VALUES (
+  admin_id,
+  '00000000-0000-0000-0000-000000000000',
+  'admin@example.com',
+  crypt('123456', gen_salt('bf')),  -- ⚠️ MUST use crypt + gen_salt
+  NOW(), NOW(), NOW(),
+  '{"provider":"email","providers":["email"]}',
+  '{"display_name":"Admin User"}',
+  'authenticated',
+  'authenticated',
+  '', '', '', ''  -- ⚠️ REQUIRED: Empty strings for token columns
+);
+
+-- ⚠️ REQUIRED: Also insert into auth.identities for login to work
+INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
+VALUES (
+  gen_random_uuid(),
+  admin_id,
+  jsonb_build_object('sub', admin_id::text, 'email', 'admin@example.com', 'email_verified', true, 'phone_verified', false),
+  'email',
+  admin_id::text,
+  NOW(), NOW(), NOW()
+);
+```
+
+**⛔ NEVER omit these columns - authentication WILL break:**
+
+| Column | Required? | Value |
+|--------|-----------|-------|
+| `confirmation_token` | ✅ YES | `''` (empty string) |
+| `recovery_token` | ✅ YES | `''` (empty string) |
+| `email_change_token_new` | ✅ YES | `''` (empty string) |
+| `email_change` | ✅ YES | `''` (empty string) |
+| `auth.identities` row | ✅ YES | Required for email login |
+
+---
+
+## ⚠️ CRITICAL: Password Hashing for Supabase Auth
+
+```sql
+-- ✅ CORRECT: Use crypt with bcrypt salt
+encrypted_password := crypt('123456', gen_salt('bf'));
+
+-- ❌ WRONG: Do NOT use other hashing methods
+-- encrypted_password := hash('123456');  -- WRONG
+-- encrypted_password := md5('123456');   -- WRONG
+-- encrypted_password := '123456';        -- WRONG (plaintext!)
+```
+
+**Why this matters:** Supabase Auth expects bcrypt-hashed passwords. Using any other method will cause login failures even with correct credentials.
+
+---

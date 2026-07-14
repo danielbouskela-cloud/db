@@ -1,0 +1,19 @@
+{
+  "threshold": 5,
+  "reporters": ["console"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/assets/**",
+    "**/.next/**",
+    "**/coverage/**",
+    "**/playwright-report/**",
+    "**/test-results/**",
+    "**/database.types.ts",
+    "**/components/ui/**",
+    "**/supabase/**",
+    "src/app/design-system/**"
+  ],
+  "format": ["typescript", "tsx", "javascript", "jsx", "css"],
+  "absolute": false,
+  "gitignore": true
+}

@@ -1,0 +1,36 @@
+---
+description: Enforces strict typing, logging standards, and general coding best practices.
+globs: *.tsx, *.ts, package.json
+---
+
+# Coding Guidelines
+
+## 1. Strict Types
+-   **NO `any`**: Never use `any`. Use `unknown` or define a proper type.
+-   **NO Unused Vars**: Remove them.
+-   **Type Extensions**: When extending Supabase entities or other types, use type intersections or interfaces extensions. Do not redeclare types that already exist in `database.types.ts`.
+-   **Type Generation**: Run `npm run types` to update Supabase types after migration changes.
+
+## 2. Logging & Debugging
+-   **NO `console.log`**: Use the `logger` from `@/lib/logger` for server-side logs.
+-   **NO Debugger**: Remove `debugger` statements before committing.
+
+## 3. SEO & Accessibility
+-   **Metadata**: Every page MUST have proper `<title>` and `<meta name="description">` tags.
+    -   Use Next.js `Metadata` API in `layout.tsx` or page-level metadata.
+    -   Include Open Graph tags (`og:title`, `og:description`, `og:image`).
+    -   Include Twitter Card tags (`twitter:card`, `twitter:title`, `twitter:description`).
+-   **Favicon**: Use existing `favicon.png` in `src/app/`.
+-   **Semantic HTML**: Use proper HTML5 elements (`<main>`, `<nav>`, `<header>`, `<footer>`, `<article>`, `<section>`).
+    -   Single `<h1>` per page, logical heading hierarchy.
+-   **ARIA Labels**: ALL interactive elements need descriptive labels.
+    -   Links: Add `aria-label` to links with generic text.
+    -   Buttons: Icon-only buttons MUST have `aria-label`.
+    -   Images: Always include descriptive `alt` text.
+-   **Keyboard Navigation**: Ensure all interactive elements are keyboard accessible.
+
+## 4. Testing
+- **Framework**: Playwright (E2E)
+- **Approach**: TDD - write test BEFORE implementation
+- **Requirement**: Every feature/fix must have a test
+- **Focus**: Critical user flows (login, checkout, core features). Prioritize E2E over unit tests unless logic is complex.

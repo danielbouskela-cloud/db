@@ -1,0 +1,8 @@
+current_branch=$(git symbolic-ref HEAD | sed -e 's,.*/\(.*\),\1,')
+
+if [ "$current_branch" = "main" ] || [ "$current_branch" = "master" ]; then
+  echo "\033[31mError: Direct push to $current_branch is not allowed.\033[0m"
+  echo "Please create a feature branch and submit a Pull Request."
+  echo "Run \033[36mnpm run start-feature\033[0m to get started."
+  exit 1
+fi

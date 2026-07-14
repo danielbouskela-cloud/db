@@ -1,0 +1,17 @@
+{
+  "entry": ["src/app/**/*.tsx", "scripts/**/*.ts", "src/lib/**/*.ts"],
+  "project": ["src/**/*.{ts,tsx}", "scripts/**/*.{ts,tsx}"],
+  "ignore": [
+    "src/components/ui/**",
+    "src/app/design-system/**",
+    "src/app/mockups/**"
+  ],
+  "ignoreDependencies": [
+    "zod",
+    "jscpd",
+    "tailwindcss",
+    "tw-animate-css",
+    "postcss"
+  ],
+  "ignoreExportsUsedInFile": true
+}

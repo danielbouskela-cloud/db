@@ -1,0 +1,47 @@
+---
+description: Frontend coding standards, folder structure, and design patterns for Next.js Client Components.
+globs: src/app/**/*.tsx, src/components/**/*.tsx
+---
+
+# Frontend Coding Guidelines (React & Next.js)
+
+## Architectural Pattern
+-   **Server Components First**: Default to React Server Components (RSC) for data fetching and layout. Use Client Components (`"use client"`) only when interactivity is required.
+-   **Component Composition**: Favor composition (passing children) over complex prop drilling.
+-   **Container/Presentational**: Separate logic (data fetching, state) from UI rendering where complex.
+
+## Folder Structure
+-   `src/app/`: App Router pages and layouts.
+-   `src/components/ui/`: Reusable, atomic UI components (Shadcn/UI).
+-   `src/components/features/`: Feature-specific components (e.g., `src/components/features/auth/login-form.tsx`).
+-   `src/hooks/`: Custom React hooks for shared logic.
+-   `src/lib/utils.ts`: Utility functions (e.g., `cn` for class merging).
+
+## Design Patterns
+-   **Custom Hooks**: Extract stateful logic (form handling, listeners) into custom hooks (e.g., `useLoginForm`).
+-   **Compound Components**: For complex UI widgets (like specialized lists or cards), use compound components to manage internal state and provide flexibility.
+-   **Context API**: Use sparingly.
+    -   **Good**: Truly global state (e.g., Auth Session, Theme, Toast Notifications, Analytics).
+    -   **Bad**: Data fetching, complex state management, or prop drilling replacement. Avoid using Context for feature-specific state that can be handled via URL params or local composition.
+-   **Abstractions**: Encapsulate repetitive layouts into components (e.g., `Header`, `Footer`, `PageContainer`) to prevent code duplication and ensure consistency.
+-   **HOC (Higher-Order Components)**: Use sparingly; prefer hooks or composition.
+
+## Variable Declarations
+-   **Naming**: `PascalCase` for Components. `camelCase` for props, hooks, and functions. `handle[Event]` for event handlers (e.g., `handleClick`).
+-   **Boolean Props**: Prefix with `is`, `has`, or `should` (e.g., `isLoading`, `hasError`).
+
+## State Management
+-   **URL State**: Prioritize URL search params for bookmarkable state (filters, pagination).
+-   **Local State**: Use `useState` or `useReducer` for component-local interaction.
+-   **Server State**: Rely on Server Components and `revalidatePath` for data freshness. Avoid client-side fetching libraries unless absolutely necessary.
+
+## Performance
+-   **Memoization**: Use `useMemo` and `useCallback` only when props are objects/arrays passed to memoized children or for expensive calculations.
+-   **Dynamic Imports**: Use `next/dynamic` for heavy components (charts, maps) to reduce initial bundle size.
+-   **Images**: Always use `next/image` with proper `width`, `height`, and `alt`.
+
+## CSS & Styling
+-   **Tailwind**: Use utility classes directly. Use `cn()` utility for conditional classes.
+-   **No Inline Styles**: Avoid inline styles (`style={{ ... }}`) as much as possible. Always use Tailwind utility classes.
+-   **Consistency**: Use standard Tailwind spacing (e.g., `mb-4`, `p-6`) and themes. **NEVER** use arbitrary values (e.g., `h-[53px]`, `w-[300px]`) or raw CSS unless absolutely necessary for pixel-perfect overlays. **NEVER** use colors that are outside the ones defined in the theme.
+-   **Mobile First**: Write default styles for mobile, then use `sm:`, `md:`, `lg:` prefixes for larger screens.

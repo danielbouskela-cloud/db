@@ -1,0 +1,37 @@
+---
+description: Auth troubleshooting guide - MANDATORY checklist before trying other solutions.
+---
+
+# 🔐 Auth Troubleshooting (MANDATORY)
+
+**When encountering ANY auth error, try ALL THREE fixes below BEFORE other strategies.**
+
+| # | Error Pattern | Fix |
+|---|---------------|-----|
+| 1️⃣ | `infinite recursion detected in policy` | Use `SECURITY DEFINER` helper. See `templates/auth/migrations/00000000000001_admin_helper.sql` |
+| 2️⃣ | Login fails with correct credentials | Missing seed columns. Copy `templates/auth/seed.sql` |
+| 3️⃣ | `permission denied`, `new row violates RLS`, 502 | Missing `SECURITY DEFINER SET search_path = 'public'` on trigger |
+
+---
+
+## Workflow
+
+1. Error contains "infinite recursion"? → Fix #1
+2. Login fails silently? → Fix #2
+3. Permission denied / 502? → Fix #3
+4. Still broken? → Now try other strategies
+
+**After each fix:** `npm run db:reset && npm run types`
+
+---
+
+## Agent Requirements
+
+**MUST:**
+- Try ALL THREE fixes in order
+- Run `npm run db:reset` after each attempt
+- Check `supabase/migrations/*_create_user_profiles.sql` and `supabase/seed.sql`
+
+**MUST NOT:**
+- Skip fixes or assume different cause
+- Ask user to debug manually
